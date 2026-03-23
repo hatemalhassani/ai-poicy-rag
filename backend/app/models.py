@@ -32,3 +32,4 @@ class MetricsResponse(BaseModel):
     avg_generation_latency_ms: float
     embedding_model: str
     llm_model: str
+    cache_entries: int = 0

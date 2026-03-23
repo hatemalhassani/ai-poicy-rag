@@ -1,6 +1,19 @@
 'use client';
 import React from 'react';
-import { apiIngest, apiMetrics } from '@/lib/api';
+import { apiIngest, apiMetrics } from '../lib/api';
+
+const LABELS: Record<string, string> = {
+  total_docs: 'Documents',
+  total_chunks: 'Chunks',
+  avg_retrieval_latency_ms: 'Avg Retrieval',
+  avg_generation_latency_ms: 'Avg Generation',
+  embedding_model: 'Embedding',
+  llm_model: 'LLM',
+};
+const UNITS: Record<string, string> = {
+  avg_retrieval_latency_ms: ' ms',
+  avg_generation_latency_ms: ' ms',
+};
 
 export default function AdminPanel() {
   const [metrics, setMetrics] = React.useState<any>(null);
@@ -13,28 +26,36 @@ export default function AdminPanel() {
 
   const ingest = async () => {
     setBusy(true);
-    try {
-      await apiIngest();
-      await refresh();
-    } finally {
-      setBusy(false);
-    }
+    try { await apiIngest(); await refresh(); }
+    finally { setBusy(false); }
   };
 
   React.useEffect(() => { refresh(); }, []);
 
   return (
     <div className="card">
-      <h2>Admin</h2>
-      <div style={{display:'flex', gap:8, marginBottom:8}}>
-        <button onClick={ingest} disabled={busy} style={{padding:'8px 12px', borderRadius:8, border:'1px solid #111', background:'#fff'}}>
-          {busy ? 'Indexing...' : 'Ingest sample docs'}
+      <h2 style={{ margin: '0 0 12px', fontSize: '0.95rem', fontWeight: 700 }}>Knowledge Base</h2>
+      <div className="admin-actions">
+        <button className="btn btn--primary" onClick={ingest} disabled={busy}>
+          {busy ? '⏳ Indexing…' : '⬆️ Ingest sample docs'}
         </button>
-        <button onClick={refresh} style={{padding:'8px 12px', borderRadius:8, border:'1px solid #111', background:'#fff'}}>Refresh metrics</button>
+        <button className="btn" onClick={refresh}>↻ Refresh</button>
       </div>
       {metrics && (
-        <div className="code">
-          <pre>{JSON.stringify(metrics, null, 2)}</pre>
+        <div className="metrics-grid">
+          {Object.entries(LABELS).map(([key, label]) =>
+            metrics[key] !== undefined ? (
+              <div className="metric-chip" key={key}>
+                <div className="metric-chip__label">{label}</div>
+                <div className="metric-chip__value">
+                  {typeof metrics[key] === 'number'
+                    ? metrics[key].toLocaleString()
+                    : String(metrics[key])}
+                  {UNITS[key] ?? ''}
+                </div>
+              </div>
+            ) : null
+          )}
         </div>
       )}
     </div>
